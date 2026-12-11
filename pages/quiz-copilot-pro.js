@@ -38,13 +38,16 @@ const QUESTIONS = [
     a: 0, exp: 'La regla de la casa no cambia con la licencia: las 3 pruebas de siempre y el paso de Aprobaciones antes de cualquier envío externo.' },
   { q: '🔥 BONUS · Copilot en Excel sobre la copia del Rent Roll ahora puede…',
     o: ['Analizarlo directamente, sin pegar nada: columnas, resaltados y gráficos', 'Solo cambiar colores', 'Enviárselo a los inversores él solo', 'Nada sin conexión a internet de pago'],
-    a: 0, exp: 'Con la licencia, Copilot vive dentro de Excel y trabaja sobre el archivo abierto (formato de tabla primero, como siempre). Lo que en noviembre era copiar y pegar, ahora es directo.' },
+    a: 0, bonus: true,
+    exp: 'Con la licencia, Copilot vive dentro de Excel y trabaja sobre el archivo abierto (formato de tabla primero, como siempre). Lo que en noviembre era copiar y pegar, ahora es directo.' },
   { q: '🔥 BONUS · ¿Por qué empezamos a automatizar por el área de administración?',
     o: ['Procesos mejor documentados + más horas repetitivas = mayor retorno', 'Porque es la más fácil de todas', 'Por orden alfabético', 'Porque lo dice Microsoft'],
-    a: 0, exp: 'El criterio es siempre documentación × horas: tesorería y conciliación suman ~13 h/mes perfectamente documentadas paso a paso. Se empieza donde el retorno es mayor y el riesgo menor.' },
+    a: 0, bonus: true,
+    exp: 'El criterio es siempre documentación × horas: tesorería y conciliación suman ~13 h/mes perfectamente documentadas paso a paso. Se empieza donde el retorno es mayor y el riesgo menor.' },
   { q: '🔥 BONUS · La relación entre tu perfil y tu agente de área es…',
     o: ['El perfil son las instrucciones del agente: si el perfil mejora, el agente mejora', 'Ninguna, son cosas separadas', 'El agente borra el perfil al crearse', 'El perfil solo sirve para el quiz'],
-    a: 0, exp: 'Todo conecta: perfil → personalización + instrucciones del agente; punto 6 → conocimiento; punto 5 → backlog de flujos; límites → reglas del agente. Por eso se actualiza cada semana.' },
+    a: 0, bonus: true,
+    exp: 'Todo conecta: perfil → personalización + instrucciones del agente; punto 6 → conocimiento; punto 5 → backlog de flujos; límites → reglas del agente. Por eso se actualiza cada semana.' },
 ];
 
 function shuffle(arr) {
