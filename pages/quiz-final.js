@@ -5,6 +5,21 @@ const QUIZ_ID = 'final';
 const TIME = 20;
 const MEDALS = ['🥇', '🥈', '🥉'];
 
+const TOTAL = 14; // 13 preguntas + la final de ordenar
+
+const ORDER_STEPS = [
+  'Documentar el proceso paso a paso (inputs y outputs)',
+  'Cronometrar la línea base: cuánto tarda hoy',
+  'Decidir la herramienta: ¿flujo, agente o combinación?',
+  'Escribir las instrucciones a partir de tu perfil',
+  'Conectar el conocimiento: las carpetas de SharePoint',
+  'Añadir la aprobación humana donde haya envío externo',
+  'Pasar las 3 pruebas de aceptación',
+  'Corregir instrucciones y repetir las pruebas que fallen',
+  'Ponerlo en producción con el equipo',
+  'Medir el ahorro contra la línea base y presentarlo',
+];
+
 const QUESTIONS = [
   { q: 'Para crear un agente, los pasos son…',
     o: ['M365 Copilot → Agentes → Crear: pegar instrucciones (tu perfil) y añadir conocimiento (carpetas SharePoint)', 'Mandar un correo a Microsoft pidiéndolo', 'Instalar un programa aparte', 'Solo puede hacerlo el equipo de IT'],
@@ -81,6 +96,9 @@ export default function QuizFinal() {
   const [board, setBoard] = useState([]);
   const [boardNote, setBoardNote] = useState('');
   const [spectator, setSpectator] = useState(false);
+  const [seq, setSeq] = useState([]);
+  const [orderDone, setOrderDone] = useState(false);
+  const [orderCorrect, setOrderCorrect] = useState(0);
   const startRef = useRef(0);
   const timerRef = useRef(null);
 
@@ -102,6 +120,7 @@ export default function QuizFinal() {
 
   useEffect(() => {
     if (screen !== 'quiz' || picked !== null) return;
+    if (order[qi] && order[qi].orderQ) return;
     setTimeLeft(TIME);
     timerRef.current = setInterval(() => {
       setTimeLeft((t) => {
@@ -116,10 +135,13 @@ export default function QuizFinal() {
     const n = nick.trim();
     if (!n) return;
     try { localStorage.setItem('quiz_nick', n); } catch (e) {}
-    setOrder(QUESTIONS.map((item) => ({
+    const base = QUESTIONS.map((item) => ({
       q: item.q, exp: item.exp, bonus: !!item.bonus,
       opts: shuffle(item.o.map((t, i) => ({ t, correct: i === item.a }))),
-    })));
+    }));
+    base.push({ orderQ: true, q: 'EL GRAN FINAL 🏆 · Ordena los 10 pasos para llevar un proceso de papel a producción (toca en orden; vale 30 pts por paso bien colocado)', steps: shuffle(ORDER_STEPS.map((t, i) => ({ t, c: i }))) });
+    setOrder(base);
+    setSeq([]); setOrderDone(false); setOrderCorrect(0);
     setQi(0); setScore(0); setHits(0); setPicked(null);
     setSpectator(false);
     startRef.current = Date.now();
@@ -155,6 +177,15 @@ export default function QuizFinal() {
     } catch (e) { setBoardNote('⚠️ Tu puntuación NO se pudo guardar — apúntala y dilo en voz alta.'); }
   }
 
+  function finishOrder() {
+    const cur0 = order[qi];
+    const correct = seq.filter((stepIdx, pos) => cur0.steps[stepIdx].c === pos).length;
+    setOrderCorrect(correct);
+    setScore((sc) => sc + correct * 30);
+    if (correct >= 8) setHits((h) => h + 1);
+    setOrderDone(true);
+  }
+
   const cur = order[qi];
 
   return (
@@ -165,7 +196,7 @@ export default function QuizFinal() {
         <div className="card">
           <div className="big">🎓</div>
           <h1>El Quiz Final 🏆</h1>
-          <p className="sub">10 preguntas de TODO el trimestre + 3 BONUS 🔥 · el último del año · {TIME} segundos cada una · rápido da puntos extra y las bonus valen más</p>
+          <p className="sub">10 preguntas de TODO el trimestre + 3 BONUS 🔥 + el GRAN FINAL de ordenar los 10 pasos (300 pts) · el último del año · {TIME} segundos cada una · rápido da puntos extra y las bonus valen más</p>
           <input value={nick} onChange={(e) => setNick(e.target.value)} maxLength={30}
             placeholder="Tu nombre (o nombre de guerra)" onKeyDown={(e) => e.key === 'Enter' && start()} />
           <button className="go" onClick={start} disabled={!nick.trim()}>¡A jugar!</button>
@@ -180,10 +211,32 @@ export default function QuizFinal() {
         <div className="card">
           <div className="top">
             <span>Pregunta {qi + 1} / {order.length}</span>
-            <span className={timeLeft <= 5 ? 'timer low' : 'timer'}>⏱ {timeLeft}s</span>
+            <span className={timeLeft <= 5 ? 'timer low' : 'timer'}>{cur.orderQ ? 'Sin tiempo ∞' : '⏱ ' + timeLeft + 's'}</span>
             <span>⭐ {score}</span>
           </div>
           <h2>{cur.q}</h2>
+          {cur.orderQ ? (
+          <div className="opts">
+            {cur.steps.map((st, i) => {
+              const pos = seq.indexOf(i);
+              let cls = 'opt';
+              if (orderDone) cls += (pos >= 0 && cur.steps[i].c === pos) ? ' right' : ' wrong';
+              else if (pos >= 0) cls += ' sel';
+              return (
+                <button key={i} className={cls} onClick={() => { if (orderDone) return; setSeq(pos >= 0 ? seq.filter(x => x !== i) : [...seq, i]); }}>
+                  <b>{pos >= 0 ? (pos + 1) + 'º · ' : ''}</b>{st.t}
+                </button>
+              );
+            })}
+            {!orderDone && <button className="go" disabled={seq.length !== cur.steps.length} onClick={finishOrder}>Corregir ✔</button>}
+            {orderDone && (
+              <div className="exp">
+                <p><b>{orderCorrect} de 10 en su sitio · +{orderCorrect * 30} puntos.</b> Orden correcto: {cur.steps.slice().sort((a, b) => a.c - b.c).map((x, j) => (j + 1) + '. ' + x.t).join(' · ')}</p>
+                <button className="go" onClick={next}>Ver marcador 🏆</button>
+              </div>
+            )}
+          </div>
+          ) : (
           <div className="opts">
             {cur.opts.map((o, i) => {
               let cls = 'opt';
@@ -195,7 +248,8 @@ export default function QuizFinal() {
               return <button key={i} className={cls} onClick={() => pick(i)}>{o.t}</button>;
             })}
           </div>
-          {picked !== null && (
+          )}
+          {!cur.orderQ && picked !== null && (
             <div className="exp">
               <p><b>{picked >= 0 && cur.opts[picked].correct ? '¡Eso es!' : picked === -1 ? '¡Tiempo!' : 'No era esa…'}</b> {cur.exp}</p>
               <button className="go" onClick={next}>{qi + 1 < order.length ? 'Siguiente →' : 'Ver marcador 🏆'}</button>
@@ -207,14 +261,14 @@ export default function QuizFinal() {
       {screen === 'end' && (
         <div className="card">
           <div className="big">🏆</div>
-          <h1>{spectator ? 'Marcador en directo' : `${hits} de ${QUESTIONS.length} · ${score} puntos`}</h1>
+          <h1>{spectator ? 'Marcador en directo' : `${hits} de ${TOTAL} · ${score} puntos`}</h1>
           <p className="sub">Marcador en directo — se actualiza según va terminando la gente</p>
           <table>
             <thead><tr><th></th><th>Nombre</th><th>Puntos</th><th>Aciertos</th></tr></thead>
             <tbody>
               {board.map((r, i) => (
                 <tr key={r.nick + i} className={r.nick.trim().toLowerCase() === nick.trim().toLowerCase() ? 'me' : ''}>
-                  <td>{MEDALS[i] || i + 1}</td><td>{r.nick}</td><td>{r.score}</td><td>{r.hits}/{QUESTIONS.length}</td>
+                  <td>{MEDALS[i] || i + 1}</td><td>{r.nick}</td><td>{r.score}</td><td>{r.hits}/{TOTAL}</td>
                 </tr>
               ))}
             </tbody>
@@ -247,6 +301,7 @@ export default function QuizFinal() {
         .opt.right { background: #1f4d2e; border-color: #3dbb6a; }
         .opt.wrong { background: #55222a; border-color: #d35858; }
         .opt.dim { opacity: 0.45; }
+        .opt.sel { border-color: #8f6df8; background: #2a2140; }
         .exp { margin-top: 16px; background: #262031; border-radius: 12px; padding: 16px; font-size: 15px; line-height: 1.5; color: #d8d3e0; }
         table { width: 100%; margin-top: 18px; border-collapse: collapse; font-size: 16px; }
         th { text-align: left; color: #b9b3c4; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; padding: 6px 8px; }
